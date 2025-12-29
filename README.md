@@ -20,3 +20,40 @@ chmod +x ~/.vnc/xstartup
 # 4) Start it again
 tightvncserver :1 -geometry 1920x1080 -depth 24
 
+# 5) Set up auto-start on boot (optional)
+sudo tee /etc/systemd/system/vncserver.service > /dev/null <<'EOF'
+[Unit]
+Description=Start TightVNC server at startup
+After=syslog.target network.target
+
+[Service]
+Type=forking
+User=gall
+Group=gall
+WorkingDirectory=/home/gall
+
+# Clean up any existing VNC session
+ExecStartPre=/usr/bin/tightvncserver -kill :1
+
+# Start VNC server
+ExecStart=/usr/bin/tightvncserver :1 -geometry 1920x1080 -depth 24
+# Kill VNC server
+ExecStop=/usr/bin/tightvncserver -kill :1
+
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable vncserver.service
+sudo systemctl start vncserver.service
+
+# Useful commands:
+# sudo systemctl status vncserver.service  - Check status
+# sudo systemctl stop vncserver.service    - Stop VNC
+# sudo systemctl start vncserver.service   - Start VNC
+# sudo systemctl disable vncserver.service - Disable auto-start
+
